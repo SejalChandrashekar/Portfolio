@@ -1,212 +1,167 @@
-import * as THREE from "three";
-import { useRef, useMemo, useState, useEffect } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
-import { EffectComposer, N8AO } from "@react-three/postprocessing";
-import {
-  BallCollider,
-  Physics,
-  RigidBody,
-  CylinderCollider,
-  RapierRigidBody,
-} from "@react-three/rapier";
+import React, { useRef, useEffect } from "react";
+import "./styles/TechStack.css";
+import { 
+  FaJava, 
+  FaPython, 
+  FaJs, 
+  FaReact, 
+  FaHtml5, 
+  FaCss3Alt, 
+  FaDatabase, 
+  FaGithub 
+} from "react-icons/fa";
+import { 
+  SiTypescript, 
+  SiSpringboot, 
+  SiPostgresql 
+} from "react-icons/si";
+import { TbPlugConnected } from "react-icons/tb";
 
-const textureLoader = new THREE.TextureLoader();
-const imageUrls = [
-  "/images/react2.webp",
-  "/images/next2.webp",
-  "/images/node2.webp",
-  "/images/express.webp",
-  "/images/mongo.webp",
-  "/images/mysql.webp",
-  "/images/typescript.webp",
-  "/images/javascript.webp",
+interface TechItem {
+  name: string;
+  desc: string;
+  icon: React.ReactNode;
+}
+
+interface TechCategory {
+  title: string;
+  items: TechItem[];
+}
+
+const techCategories: TechCategory[] = [
+  {
+    title: "Languages",
+    items: [
+      {
+        name: "Java",
+        desc: "Core backend language. Extensive usage for OOP concepts, algorithms, and microservices.",
+        icon: <FaJava />
+      },
+      {
+        name: "Python",
+        desc: "Used for general-purpose programming, automation scripts, and algorithm design.",
+        icon: <FaPython />
+      },
+      {
+        name: "JavaScript",
+        desc: "Dynamic scripting language used for frontend logic, event handlers, and web systems.",
+        icon: <FaJs />
+      },
+      {
+        name: "TypeScript",
+        desc: "Typed superset of JavaScript, adding type safety and structure to complex client-side applications.",
+        icon: <SiTypescript />
+      }
+    ]
+  },
+  {
+    title: "Frameworks & Web Tech",
+    items: [
+      {
+        name: "Spring Boot",
+        desc: "Primary framework for scalable backends, RESTful APIs, JWT security, and WebSockets.",
+        icon: <SiSpringboot />
+      },
+      {
+        name: "React.js",
+        desc: "Frontend framework for building responsive, state-driven interfaces and modular dashboards.",
+        icon: <FaReact />
+      },
+      {
+        name: "REST APIs & WebSockets",
+        desc: "For building real-time client-server communication channels and modular JSON integrations.",
+        icon: <TbPlugConnected />
+      },
+      {
+        name: "HTML5 & CSS3",
+        desc: "For semantic layouts, responsive grids, modern flexboxes, animations, and custom styling systems.",
+        icon: <div style={{ display: 'flex', gap: '4px' }}><FaHtml5 /><FaCss3Alt /></div>
+      }
+    ]
+  },
+  {
+    title: "Databases & Tools",
+    items: [
+      {
+        name: "PostgreSQL & SQL",
+        desc: "Relational database systems used to design optimized schemas, queries, and handle data persistence.",
+        icon: <SiPostgresql />
+      },
+      {
+        name: "DBMS & SQL",
+        desc: "Broad database management system experience, query writing, indexing, and administration.",
+        icon: <FaDatabase />
+      },
+      {
+        name: "Git & GitHub",
+        desc: "Standard version control and team collaboration platform used for source code tracking and QA workflows.",
+        icon: <FaGithub />
+      }
+    ]
+  }
 ];
-const textures = imageUrls.map((url) => textureLoader.load(url));
 
-const sphereGeometry = new THREE.SphereGeometry(1, 28, 28);
-
-const spheres = [...Array(30)].map(() => ({
-  scale: [0.7, 1, 0.8, 1, 1][Math.floor(Math.random() * 5)],
-}));
-
-type SphereProps = {
-  vec?: THREE.Vector3;
-  scale: number;
-  r?: typeof THREE.MathUtils.randFloatSpread;
-  material: THREE.MeshPhysicalMaterial;
-  isActive: boolean;
-};
-
-function SphereGeo({
-  vec = new THREE.Vector3(),
-  scale,
-  r = THREE.MathUtils.randFloatSpread,
-  material,
-  isActive,
-}: SphereProps) {
-  const api = useRef<RapierRigidBody | null>(null);
-
-  useFrame((_state, delta) => {
-    if (!isActive) return;
-    delta = Math.min(0.1, delta);
-    const impulse = vec
-      .copy(api.current!.translation())
-      .normalize()
-      .multiply(
-        new THREE.Vector3(
-          -50 * delta * scale,
-          -150 * delta * scale,
-          -50 * delta * scale
-        )
-      );
-
-    api.current?.applyImpulse(impulse, true);
-  });
-
-  return (
-    <RigidBody
-      linearDamping={0.75}
-      angularDamping={0.15}
-      friction={0.2}
-      position={[r(20), r(20) - 25, r(20) - 10]}
-      ref={api}
-      colliders={false}
-    >
-      <BallCollider args={[scale]} />
-      <CylinderCollider
-        rotation={[Math.PI / 2, 0, 0]}
-        position={[0, 0, 1.2 * scale]}
-        args={[0.15 * scale, 0.275 * scale]}
-      />
-      <mesh
-        castShadow
-        receiveShadow
-        scale={scale}
-        geometry={sphereGeometry}
-        material={material}
-        rotation={[0.3, 1, 1]}
-      />
-    </RigidBody>
-  );
-}
-
-type PointerProps = {
-  vec?: THREE.Vector3;
-  isActive: boolean;
-};
-
-function Pointer({ vec = new THREE.Vector3(), isActive }: PointerProps) {
-  const ref = useRef<RapierRigidBody>(null);
-
-  useFrame(({ pointer, viewport }) => {
-    if (!isActive) return;
-    const targetVec = vec.lerp(
-      new THREE.Vector3(
-        (pointer.x * viewport.width) / 2,
-        (pointer.y * viewport.height) / 2,
-        0
-      ),
-      0.2
-    );
-    ref.current?.setNextKinematicTranslation(targetVec);
-  });
-
-  return (
-    <RigidBody
-      position={[100, 100, 100]}
-      type="kinematicPosition"
-      colliders={false}
-      ref={ref}
-    >
-      <BallCollider args={[2]} />
-    </RigidBody>
-  );
-}
-
-const TechStack = () => {
-  const [isActive, setIsActive] = useState(false);
+const TechStack: React.FC = () => {
+  const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY || document.documentElement.scrollTop;
-      const threshold = document
-        .getElementById("work")!
-        .getBoundingClientRect().top;
-      setIsActive(scrollY > threshold);
+    const handleMouseMove = (e: MouseEvent, card: HTMLDivElement) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mouse-x", `${x}px`);
+      card.style.setProperty("--mouse-y", `${y}px`);
     };
-    document.querySelectorAll(".header a").forEach((elem) => {
-      const element = elem as HTMLAnchorElement;
-      element.addEventListener("click", () => {
-        const interval = setInterval(() => {
-          handleScroll();
-        }, 10);
-        setTimeout(() => {
-          clearInterval(interval);
-        }, 1000);
-      });
+
+    const cards = cardsRef.current;
+    cards.forEach((card) => {
+      if (card) {
+        card.addEventListener("mousemove", (e) => handleMouseMove(e, card));
+      }
     });
-    window.addEventListener("scroll", handleScroll);
+
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      cards.forEach((card) => {
+        if (card) {
+          card.removeEventListener("mousemove", (e) => handleMouseMove(e, card));
+        }
+      });
     };
   }, []);
-  const materials = useMemo(() => {
-    return textures.map(
-      (texture) =>
-        new THREE.MeshPhysicalMaterial({
-          map: texture,
-          emissive: "#ffffff",
-          emissiveMap: texture,
-          emissiveIntensity: 0.3,
-          metalness: 0.5,
-          roughness: 1,
-          clearcoat: 0.1,
-        })
-    );
-  }, []);
+
+  let cardIndex = 0;
 
   return (
-    <div className="techstack">
-      <h2> My Techstack</h2>
+    <div className="techstack-section" id="techstack">
+      <h2 className="techstack-title">
+        My <span>Techstack</span>
+      </h2>
 
-      <Canvas
-        shadows
-        gl={{ alpha: true, stencil: false, depth: false, antialias: false }}
-        camera={{ position: [0, 0, 20], fov: 32.5, near: 1, far: 100 }}
-        onCreated={(state) => (state.gl.toneMappingExposure = 1.5)}
-        className="tech-canvas"
-      >
-        <ambientLight intensity={1} />
-        <spotLight
-          position={[20, 20, 25]}
-          penumbra={1}
-          angle={0.2}
-          color="white"
-          castShadow
-          shadow-mapSize={[512, 512]}
-        />
-        <directionalLight position={[0, 5, -4]} intensity={2} />
-        <Physics gravity={[0, 0, 0]}>
-          <Pointer isActive={isActive} />
-          {spheres.map((props, i) => (
-            <SphereGeo
-              key={i}
-              {...props}
-              material={materials[Math.floor(Math.random() * materials.length)]}
-              isActive={isActive}
-            />
-          ))}
-        </Physics>
-        <Environment
-          files="/models/char_enviorment.hdr"
-          environmentIntensity={0.5}
-          environmentRotation={[0, 4, 2]}
-        />
-        <EffectComposer enableNormalPass={false}>
-          <N8AO color="#0f002c" aoRadius={2} intensity={1.15} />
-        </EffectComposer>
-      </Canvas>
+      <div className="tech-categories">
+        {techCategories.map((category, catIdx) => (
+          <div className="tech-category-group" key={catIdx}>
+            <h3>{category.title}</h3>
+            <div className="tech-grid">
+              {category.items.map((item, itemIdx) => {
+                const currentIdx = cardIndex++;
+                return (
+                  <div
+                    className="tech-card"
+                    key={itemIdx}
+                    ref={(el) => (cardsRef.current[currentIdx] = el)}
+                  >
+                    <div className="tech-card-header">
+                      <div className="tech-icon">{item.icon}</div>
+                      <h4 className="tech-name">{item.name}</h4>
+                    </div>
+                    <p className="tech-desc">{item.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

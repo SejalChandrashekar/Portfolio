@@ -22,30 +22,51 @@ const setCharacter = (
         );
         const blobUrl = URL.createObjectURL(new Blob([encryptedBlob]));
 
-        let character: THREE.Object3D;
         loader.load(
-          blobUrl,
-          async (gltf) => {
-            character = gltf.scene;
-            await renderer.compileAsync(character, camera, scene);
-            character.traverse((child: any) => {
-              if (child.isMesh) {
-                const mesh = child as THREE.Mesh;
-                child.castShadow = true;
-                child.receiveShadow = true;
-                mesh.frustumCulled = true;
+          "/models/female_character.glb",
+          async (femaleGltf) => {
+            loader.load(
+              blobUrl,
+              async (gltf) => {
+                // Transfer animations from the original character model to the female character model
+                femaleGltf.animations = gltf.animations;
+
+                let character = femaleGltf.scene;
+                
+                // Let's adjust scale and position slightly if needed
+                character.scale.set(1.0, 1.0, 1.0);
+                
+                await renderer.compileAsync(character, camera, scene);
+                character.traverse((child: any) => {
+                  if (child.isMesh) {
+                    const mesh = child as THREE.Mesh;
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    mesh.frustumCulled = true;
+                  }
+                });
+                
+                resolve(femaleGltf);
+                setCharTimeline(character, camera);
+                setAllTimeline();
+                
+                const footR = character.getObjectByName("footR");
+                if (footR) footR.position.y = 3.36;
+                const footL = character.getObjectByName("footL");
+                if (footL) footL.position.y = 3.36;
+                
+                dracoLoader.dispose();
+              },
+              undefined,
+              (error) => {
+                console.error("Error loading animation source model:", error);
+                reject(error);
               }
-            });
-            resolve(gltf);
-            setCharTimeline(character, camera);
-            setAllTimeline();
-            character!.getObjectByName("footR")!.position.y = 3.36;
-            character!.getObjectByName("footL")!.position.y = 3.36;
-            dracoLoader.dispose();
+            );
           },
           undefined,
           (error) => {
-            console.error("Error loading GLTF model:", error);
+            console.error("Error loading female GLTF model:", error);
             reject(error);
           }
         );
